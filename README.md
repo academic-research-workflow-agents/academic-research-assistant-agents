@@ -91,4 +91,4 @@ ssc install estout
 
 公共仓库在根目录执行 `py -3.12 -m pytest`、`node scripts/check-terminology.mjs` 和 `node --test Subagent_presentation/tests/*.test.mjs`。上述现有 npm 命令也可继续使用。
 
-Stata 版本说明。当前生成器与安装检查脚本声明 `version 17.0`。Stata 16 是否兼容仍需在有效许可证下用合成案例验证；仅修改版本声明不足以证明模型流程兼容。Python、文献、数据和排版功能可分别使用。
+Stata 版本要求为 17 或以上。配置 `REGRESSION_STATA_PATH` 后，可通过回归层的 `run_stata_skill_workflow.py` 在指定 `REGRESSION_CASE_ROOT` 中运行模型，并检查 `model_results.csv` 中的成功状态、样本量和数值。基础环境验证应使用合成数据。
