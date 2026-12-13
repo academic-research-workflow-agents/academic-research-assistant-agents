@@ -1,10 +1,9 @@
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from typing import Any
-
-import pandas as pd
 
 try:
     from skill_workspace import DATA_DIR, OUTPUT_RESULTS_SUMMARIES_DIR, OUTPUT_SPECS_DIR, infer_column_candidates, load_data_file, sanitize_for_json, save_json
@@ -70,10 +69,26 @@ def build_summary() -> dict[str, Any]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Scan all assets and save both full local reports.")
+    parser.add_argument("--full", action="store_true", help="Print the original report including example rows.")
+    args = parser.parse_args()
     summary = build_summary()
     save_json(SUMMARY_PATH, summary)
     save_json(SPEC_SUMMARY_PATH, summary)
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    if args.full:
+        print(json.dumps(summary, ensure_ascii=False, indent=2))
+        return
+    files = [r for r in summary["direct_assets"] if r["asset_type"] == "direct_file"]
+    # This is an inventory, never a pass/fail decision about the research design.
+    print(json.dumps({
+        "files": len(files),
+        "folders": len(summary["direct_assets"]) - len(files),
+        "declared": len(summary["manifest_assets"]),
+        "empty": sum(r["n_rows"] == 0 for r in files),
+        "no_id": sum(not r["candidate_columns"]["id"] for r in files),
+        "no_time": sum(not r["candidate_columns"]["time"] for r in files),
+        "report": "results/summaries/asset_scan_summary.json",
+    }, separators=(",", ":")))
 
 
 if __name__ == "__main__":

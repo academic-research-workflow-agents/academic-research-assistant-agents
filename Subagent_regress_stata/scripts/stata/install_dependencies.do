@@ -1,7 +1,6 @@
 version 17.0
 
-capture adopath + "D:/Stata17/ado/plus"
-capture adopath + "D:/Stata17/ado/personal"
+* Use the current installation's PLUS and PERSONAL directories.
 
 capture which reghdfe
 if _rc {

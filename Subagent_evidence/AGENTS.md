@@ -23,3 +23,6 @@ examples/<research_case>/<child_case>/
 ```
 
 Private PDFs and machine-local paths stay outside shared manifests. Shared outputs must not contain full copyrighted source text.
+
+## Verification
+Run the corpus builder before reusing a page cache. Use [case tools](../skills/research-assistant/references/context.md) to check short excerpts against registered pages, then review scope, contrary results, and meaning against the original sources.

@@ -28,6 +28,10 @@ def convert_markdown(source: Path, target: Path) -> str:
 def convert_case(case_root: Path) -> dict:
     manifest = load_manifest(case_root)
     seen_ids: set[str] = set()
+    targets: set[Path] = set()
+    jobs = []
+    if not manifest.get("sources"):
+        raise ValueError("No declared sources.")
     report = {"schema_version": 1, "case_id": manifest["case_id"], "status": "pass", "processed": []}
     for item in manifest.get("sources", []):
         source_id = str(item["id"])
@@ -38,14 +42,24 @@ def convert_case(case_root: Path) -> dict:
         if not source.is_file():
             raise FileNotFoundError(f"Declared source does not exist: {source}")
         target = safe_output_path(case_root, str(item["target"]), "formatted")
+        if not source.read_bytes().removeprefix(b"\xef\xbb\xbf").strip():
+            raise ValueError("Declared source is empty.")
+        if not source.is_relative_to(case_root.resolve() / "inputs"):
+            raise ValueError("Invalid source root.")
+        if target in targets or not target.is_relative_to(case_root.resolve() / "outputs/build/formatted"):
+            raise ValueError("Duplicate or redirected target.")
+        if item["format"] not in {"latex", "markdown"}:
+            raise ValueError(f"Unsupported source format: {item['format']}")
+        targets.add(target)
+        jobs.append((source_id, source, target, item))
+
+    for source_id, source, target, item in jobs:
         target.parent.mkdir(parents=True, exist_ok=True)
         if item["format"] == "latex":
             shutil.copyfile(source, target)
             converter = "byte-copy"
-        elif item["format"] == "markdown":
-            converter = convert_markdown(source, target)
         else:
-            raise ValueError(f"Unsupported source format: {item['format']}")
+            converter = convert_markdown(source, target)
         report["processed"].append(
             {
                 "id": source_id,

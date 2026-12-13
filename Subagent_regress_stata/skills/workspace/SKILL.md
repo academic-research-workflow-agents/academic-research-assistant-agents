@@ -38,4 +38,6 @@ Skills are reusable components only. Do not let a skill replace the full regress
 6. Run baseline batch and build lightweight summary
 7. If the user selects a follow-up set, generate a follow-up manifest and follow-up master do-file
 8. Only when the workflow converges to a final design, export a single-design do-file
-9. Write outputs under `output/results/` and logs under `output/runtime/`
+9. Write outputs under `outputs/results/` and logs under `outputs/runtime/`
+
+Inspect the compact receipt first. For row-level checks and field projections use the [case tools](../../../skills/research-assistant/references/context.md). Always reconcile the requested models against all results and quality checks.

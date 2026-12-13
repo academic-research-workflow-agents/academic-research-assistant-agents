@@ -12,6 +12,18 @@ English name: **Academic Research Assistant AI Agents**
 - `Subagent_integrate`：按请求组合所需能力
 - `Subagent_check`：路径、契约、来源追踪、编译和边界检查
 
+## 第二版技能包
+
+[下载 research-assistant-v2.zip](https://github.com/academic-research-workflow-agents/academic-research-assistant-agents/releases/download/workflow-v2/research-assistant-v2.zip) · [查看新版入口](skills/research-assistant/SKILL.md) · [查看旧版代码](https://github.com/academic-research-workflow-agents/academic-research-assistant-agents/tree/workflow-v1) · [查看用量对照和复验方法](docs/validation.md)
+
+1. 解压 ZIP，将整个 `research-assistant` 文件夹放进 Codex 的 skills 目录，重启后用 `$research-assistant` 指定入口。也可以直接从仓库按 AGENTS.md 工作。
+2. 新项目在解压后的技能目录执行 `python scripts/init_workspace.py <新目录>`。目标须尚不存在，Windows 宜选短路径。工作区包含七个模块、原始规则、运行脚本、依赖清单和合成样例。按任务安装下文依赖。已有项目可直接用技能脚本指向原案例，无需重建。
+3. 整批数据留在本地运行。先看核验结果与异常，再按引用键、模型名、页码或文件版本取原始依据。换上下文时传递已固定的交接记录。必须通读、复算或查阅原始图表的步骤仍完整执行。
+
+维护者可在仓库根目录运行 `python tools/package_skill.py` 离线重建压缩包，输出在 `outputs/`。打包只接受 `tools/distribution.sha256` 中路径和内容都匹配的文件，忽略未列出的本机资料。下载包与对应 Release 上的 SHA-256 对照后再使用。
+
+回退时从 `workflow-v1` 标签另取一份旧版，使用独立目录保留现有案例和产物。新版本标签为 `workflow-v2`。仓库历史与技能发布包分开维护。
+
 ## 内容边界
 
 从用户提供的学术文献中提取和归类信息
@@ -45,7 +57,7 @@ python -m pytest
 
 ## 隐私
 
-本仓库作为内部研究辅助框架，只保存通用脚本、契约、skills 和 synthetic examples。真实研究材料应留在受控的私有工作目录中；不要提交真实数据、机构专属模板、运行输出、日志、归档、API keys 或本地私人信息。
+本仓库作为研究辅助框架，只保存通用脚本、契约、skills 和 synthetic examples。真实研究材料应留在受控的私有工作目录中；不要提交真实数据、机构专属模板、运行输出、日志、归档、API keys 或本地私人信息。
 
 ## 安装与环境配置（Windows PowerShell）
 
@@ -72,10 +84,10 @@ py -3.12 -m pip install -r requirements-ocr.txt
 py -3.12 --version
 ```
 
-Stata 使用官方安装介质和有效许可证。把以下占位路径替换为实际可执行文件路径，再在同一终端启动 Agent。
+Stata 使用官方安装介质和有效许可证。可在 PATH 中查找已安装的版本，或将变量设为本机可执行文件路径，再在同一终端启动 Agent。
 
 ```powershell
-$env:REGRESSION_STATA_PATH = 'C:\path\to\StataMP-64.exe'
+$env:REGRESSION_STATA_PATH = (Get-Command StataMP-64.exe).Source
 ```
 
 在 Stata 中安装核心外部包，已有包可用 `which reghdfe` 等命令检查。

@@ -70,3 +70,11 @@ real_data/
 Thumbs.db
 .idea/
 .vscode/
+
+# Shared distributions contain synthetic cases only.
+**/examples/*
+!**/examples/example_research/
+!**/examples/_demo_research_case/
+**/*.private.json
+*.jsonl
+**/style-profile.md

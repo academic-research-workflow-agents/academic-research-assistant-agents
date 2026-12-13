@@ -74,7 +74,7 @@ local third : word 3 of `mylist'
 Persist throughout the session. Referenced with `$name`.
 
 ```stata
-global datadir "/home/user/data"
+global datadir "data"
 use "$datadir/myfile.dta", clear
 
 global controls "age gender education income"

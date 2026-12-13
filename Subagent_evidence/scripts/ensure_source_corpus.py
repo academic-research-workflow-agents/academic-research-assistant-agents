@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -20,9 +21,27 @@ def load_local_sources(case_root: Path) -> dict[str, dict[str, Any]]:
     return {str(item.get("citation_key")): item for item in payload.get("sources", [])}
 
 
-def load_existing_metrics(json_path: Path) -> dict[str, Any]:
-    payload = read_json(json_path, {})
-    if not payload:
+def source_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def pages_hash(pages: list) -> str:
+    return hashlib.sha256(json.dumps(pages, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def load_existing_metrics(json_path: Path, txt_path: Path, key: str, digest: str) -> dict[str, Any]:
+    try:
+        payload = read_json(json_path, {})
+    except (UnicodeError, json.JSONDecodeError):
+        return {}
+    if (not isinstance(payload, dict) or payload.get("citation_key") != key
+            or payload.get("source_sha256") != digest
+            or payload.get("text_sha256") != source_hash(txt_path)
+            or payload.get("pages_sha256") != pages_hash(payload.get("pages", []))):
         return {}
     pages = payload.get("pages", [])
     total_chars = sum(len(str(page.get("text", ""))) for page in pages)
@@ -136,6 +155,7 @@ def write_fulltext_payload(
     pages: list[dict[str, object]],
     *,
     extraction_method: str = "pypdf",
+    expected_hash: str | None = None,
 ) -> dict[str, Any]:
     out_dir = case_root / "outputs" / "runtime" / "fulltext"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -143,8 +163,13 @@ def write_fulltext_payload(
     json_path = out_dir / f"{output_stem}.pages.json"
     txt_path = out_dir / f"{output_stem}.pages.txt"
 
+    digest = source_hash(pdf_path)
+    if expected_hash is not None and expected_hash != digest:
+        raise ValueError("PDF changed during extraction")
     payload = {
         "schema_version": 1,
+        "source_sha256": digest,
+        "pages_sha256": pages_hash(pages),
         "citation_key": citation_key,
         "source_pdf": str(pdf_path),
         "page_count": len(pages),
@@ -152,7 +177,6 @@ def write_fulltext_payload(
         "extraction_method": extraction_method,
         "pages": pages,
     }
-    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines: list[str] = []
     for page in pages:
@@ -160,6 +184,8 @@ def write_fulltext_payload(
         lines.append(str(page["text"]).strip())
         lines.append("")
     txt_path.write_text("\n".join(lines).strip() + "\n", encoding="utf-8")
+    payload["text_sha256"] = source_hash(txt_path)
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     metrics = page_metrics(pages)
     return {
@@ -212,6 +238,9 @@ def main() -> None:
     out_dir = case_root / "outputs" / "runtime" / "fulltext"
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    stems = [safe_output_stem(str(row.get("citation_key", ""))).casefold() for row in public_rows]
+    if len(set(stems)) != len(stems) or any(not row.get("citation_key") for row in public_rows):
+        raise SystemExit("Missing citation key or colliding output names. Resolve the manifest first.")
     inventory: list[dict[str, Any]] = []
     for public_row in public_rows:
         citation_key = str(public_row.get("citation_key", ""))
@@ -243,17 +272,19 @@ def main() -> None:
             inventory.append(row)
             continue
 
-        json_path = out_dir / f"{citation_key}.pages.json"
-        txt_path = out_dir / f"{citation_key}.pages.txt"
         safe_stem = safe_output_stem(citation_key)
-        safe_json_path = out_dir / f"{safe_stem}.pages.json"
-        safe_txt_path = out_dir / f"{safe_stem}.pages.txt"
-        if not json_path.exists() and safe_json_path.exists():
-            json_path = safe_json_path
-        if not txt_path.exists() and safe_txt_path.exists():
-            txt_path = safe_txt_path
-        if not args.force and json_path.exists() and txt_path.exists():
-            metrics = load_existing_metrics(json_path)
+        json_path = out_dir / f"{safe_stem}.pages.json"
+        txt_path = out_dir / f"{safe_stem}.pages.txt"
+        try:
+            digest = source_hash(pdf_path)
+            metrics = {} if args.force or not (json_path.is_file() and txt_path.is_file()) else (
+                load_existing_metrics(json_path, txt_path, citation_key, digest)
+            )
+        except OSError as exc:
+            row.update(fulltext_status="error", note=type(exc).__name__)
+            inventory.append(row)
+            continue
+        if metrics:
             if metrics.get("total_chars", 0) == 0:
                 try:
                     pages = extract_pages(pdf_path)
@@ -264,6 +295,7 @@ def main() -> None:
                             citation_key,
                             pdf_path,
                             pages,
+                            expected_hash=digest,
                             extraction_method="pypdf_with_ocr_fallback",
                         )
                         row.update(refreshed)
@@ -298,6 +330,7 @@ def main() -> None:
                 citation_key,
                 pdf_path,
                 pages,
+                expected_hash=digest,
                 extraction_method="pypdf_with_ocr_fallback" if ocr_meta.get("ocr_used") else "pypdf",
             )
             row.update(metrics)

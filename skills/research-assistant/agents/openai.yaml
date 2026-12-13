@@ -1,0 +1,4 @@
+interface:
+  display_name: "学术研究辅助"
+  short_description: "按来源整理证据、处理数据和实证表格，核验用户原文排版及演示"
+  default_prompt: "用 $research-assistant 在指定案例中核对来源、处理研究材料并报告未决项。"

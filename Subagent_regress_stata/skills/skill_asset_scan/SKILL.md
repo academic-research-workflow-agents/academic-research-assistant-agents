@@ -12,3 +12,5 @@ Use this skill to:
 - infer id, time, cluster, fixed-effect, and numeric candidates
 
 This skill is reusable. It does not own the user-facing regression workflow.
+
+Run scripts/scan_data_assets.py once with REGRESSION_CASE_ROOT set. The default receipt counts files, folders, manifest entries, empty tables and missing id/time candidates. Both complete local JSON reports are unchanged. Inspect direct_assets and manifest_assets in results/summaries/asset_scan_summary.json under the active output root with a field projection before recommending variables. Only use --full for clients requiring the legacy stdout contract.

@@ -45,7 +45,7 @@ MyProject/
 ### Creating the Structure
 
 ```stata
-local project_root "C:/Projects/MyProject"
+local project_root "."
 
 foreach dir in data code output documentation {
     mkdir "`project_root'/`dir'"
@@ -66,17 +66,8 @@ clear all
 set more off
 set maxvar 10000
 
-* Per-user project root
-if "`c(username)'" == "johndoe" {
-    global project "C:/Users/johndoe/Projects/MyProject"
-}
-else if "`c(username)'" == "janedoe" {
-    global project "/Users/janedoe/Research/MyProject"
-}
-else {
-    display as error "Unknown user: `c(username)'. Add your path to 00_setup.do"
-    exit
-}
+* Launch from the project directory
+global project "."
 
 * Define subdirectories
 global data       "$project/data"
@@ -115,8 +106,8 @@ set more off, permanently
 set maxvar 10000, permanently
 set scrollbufsize 500000, permanently
 
-global dropbox "C:/Users/YourName/Dropbox"
-global projects "C:/Projects"
+global dropbox "./sync"
+global projects "."
 
 * Auto-install common packages
 quietly {
@@ -1123,13 +1114,8 @@ egen age_group=cut(age),at(18,25,35,45,55,65,100) label
 ### Team Setup File
 
 ```stata
-* Each team member's path
-if "`c(username)'" == "alice" {
-    global project "C:/Users/alice/Research/TeamProject"
-}
-else if "`c(username)'" == "bob" {
-    global project "/Users/bob/Projects/TeamProject"
-}
+* Launch from the project directory
+global project "."
 
 * Auto-install required packages
 local packages estout outreg2 reghdfe ftools

@@ -20,21 +20,24 @@ except ModuleNotFoundError:
 
 
 def find_stata_executable() -> Path:
-    candidates = []
-    env_path = os.environ.get("REGRESSION_STATA_PATH")
-    if env_path:
-        candidates.append(Path(env_path))
-    candidates.extend(
-        [
-            Path("D:/Stata17/StataMP-64.exe"),
-            Path("D:/Stata17/stata.exe"),
-            Path("C:/Program Files/Stata18/StataMP-64.exe"),
-            Path("C:/Program Files/Stata17/StataMP-64.exe"),
-        ]
-    )
-    for candidate in candidates:
-        if candidate.exists():
-            return candidate.resolve()
+    explicit = os.environ.get("REGRESSION_STATA_PATH")
+    if explicit:
+        path = Path(explicit)
+        if path.is_file():
+            return path.resolve()
+        raise FileNotFoundError("REGRESSION_STATA_PATH 未指向有效文件。")
+    for name in ("StataMP-64.exe", "StataSE-64.exe", "StataBE-64.exe", "stata.exe", "stata-mp", "stata-se", "stata"):
+        found = shutil.which(name)
+        if found:
+            return Path(found).resolve()
+    for variable in ("ProgramFiles", "ProgramW6432"):
+        base = os.environ.get(variable)
+        if base:
+            for directory in sorted(Path(base).glob("Stata[0-9]*"), reverse=True):
+                if directory.name[5:].isdigit() and int(directory.name[5:]) >= 17:
+                    for name in ("StataMP-64.exe", "StataSE-64.exe", "StataBE-64.exe"):
+                        if (directory / name).is_file():
+                            return (directory / name).resolve()
     raise FileNotFoundError("没有找到可用的 Stata 可执行文件。")
 
 

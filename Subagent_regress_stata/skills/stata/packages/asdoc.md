@@ -49,7 +49,7 @@ asdoc regress price mpg weight foreign, append
 asdoc summarize price mpg weight, save(mystats.doc) replace
 
 * Full path
-asdoc summarize price mpg, save("C:/Tables/summary.doc") replace
+asdoc summarize price mpg, save("tables/summary.doc") replace
 
 * Pattern: replace for first table, append for the rest
 asdoc summarize price mpg, replace

@@ -34,3 +34,7 @@ Subagent_<name>/examples/<research_case>/<child_case>/
 
 ## Privacy Contract
 不得提交个人数据、私有项目名、受版权保护的全文、真实数据、机构专属模板、生成的 PDF、日志、归档运行、绝对路径、API keys 或其他私人材料。
+
+## 直接核查
+已有模型结果的只读核对可直接运行 python skills/research-assistant/scripts/verify_models.py CASE。CASE 为目标回归子案例。脚本只读 task_spec.json、model_results.csv、quality_checks.csv。一次返回全部计数及异常，plan 按模型从 1 编号，csv_line 含表头，next 表示仍需翻页。退出 1 有待核项，2 为执行错误。无需重复通读结果表。
+其他任务按 [research-assistant](skills/research-assistant/SKILL.md) 仅加载当前层与案例规则。在本地合并独立读取和核验，保留约定的研究范围、来源、失败项和正式交付物。
